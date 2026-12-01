@@ -90,7 +90,7 @@
         line: "ip netns exec jool jool global update lowest-ipv6-mtu {{ wg_mtu }}"
         insertafter: EOF
 
-    # --- Broker plane: the brokers and EMQX run in multipop/brokers/ ---
+    # --- Broker plane: the brokers and VerneMQ run in multipop/brokers/ ---
     # ffbs-ansible puts a broker and mosquitto on gw01 (groups Brokers and
     # MQTT). This lab uses the stateless brokers behind haproxy instead.
     - name: Disable the gateway broker and mosquitto
@@ -106,6 +106,15 @@
       ansible.builtin.file:
         path: /etc/nginx/site-default.d/50-wgkex.conf
         state: absent
+
+    - name: MQTT login of the worker (VerneMQ allows no anonymous clients)
+      ansible.builtin.replace:
+        path: "{{ wgkex_config }}"
+        regexp: "^(\\s+{{ item.key }}:) ''$"
+        replace: "\\1 {{ item.value }}"
+      loop:
+        - {key: username, value: "{{ lab_mqtt_user }}"}
+        - {key: password, value: "{{ lab_mqtt_password }}"}
 
     - name: Resolve the MQTT cluster name
       ansible.builtin.lineinfile:

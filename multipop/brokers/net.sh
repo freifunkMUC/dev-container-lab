@@ -1,5 +1,5 @@
 #!/bin/sh
-# Entrypoint of the broker plane containers (lb-*, broker-*, emqx-*).
+# Entrypoint of the broker plane containers (lb-*, broker-*, vmq-*).
 # Sets the lab address on eth1, the default route to the site DC router and
 # an optional anycast address on lo, then runs the service ("$@").
 # Env: ADDR (a.b.c.d/28), GW, ANYCAST (optional /32).

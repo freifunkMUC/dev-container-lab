@@ -47,16 +47,16 @@ AP3 = {"ap": "ap-3", "clients": ["client-5"], "primary": "muc"}
 OLD = {"ap": "ap-4", "clients": ["client-6"], "site": "vie"}
 OTHER = {"muc": "vie", "vie": "muc"}
 # The broker plane (multipop/brokers), as the wgkex setup in production:
-# stateless brokers, one EMQX cluster, one haproxy per site on broker.lab.
+# stateless brokers, one VerneMQ cluster, one haproxy per site on broker.lab.
 PLANE = {
     "brokers": {"broker-muc-1": "198.51.100.67", "broker-muc-2": "198.51.100.68",
                 "broker-vie-1": "198.51.100.83", "broker-vie-2": "198.51.100.84"},
-    "emqx": ["emqx-muc-1", "emqx-muc-2", "emqx-vie-1", "emqx-vie-2"],
+    "vmq": ["vmq-muc-1", "vmq-muc-2", "vmq-vie-1", "vmq-vie-2"],
     "lbs": ["lb-muc", "lb-vie"],
 }
 BROKER_LAB = "198.51.100.100"
 MQTT_LAB = "198.51.100.101"
-# MQTT keepalive 5 s and EMQX dist_net_ticktime 10 s, plus slack.
+# MQTT keepalive 5 s and VerneMQ net_ticktime 10 s, plus slack.
 PLANE_SETTLE = int(os.environ.get("PLANE_SETTLE", "30"))
 
 # Probe every 1 s, 3 misses per pgw, 2 pgws per site, plus slack.
@@ -348,7 +348,7 @@ def t_ready(c):
     t0 = time.time()
     c.expect(wait_for(ready, READY_TIMEOUT, step=20), f"lab ready after {int(time.time() - t0)} s")
     running, http = plane_health()
-    c.log(f"broker plane: EMQX {running}, health {http}")
+    c.log(f"broker plane: VerneMQ {running}, health {http}")
     for home in list(HOMES.values()) + [AP3]:
         st = ap_status(home["ap"])
         c.log(f"{home['ap']} status: {st['raw']}")
@@ -836,9 +836,9 @@ def plane_complete():
 
 
 def plane_health():
-    """Health of the broker plane, seen from the internet node and EMQX."""
-    _, out = dx("emqx-muc-1", "emqx ctl cluster status")
-    running = sorted(set(re.findall(r"emqx@[0-9.]+", out.split("stopped_nodes")[0])))
+    """Health of the broker plane, seen from the internet node and VerneMQ."""
+    _, out = dx("vmq-muc-1", "HOME=/vernemq vmq-admin cluster show")
+    running = sorted(set(re.findall(r"VerneMQ@[0-9.]+(?= *\| *true)", out)))
     probes = " ; ".join(
         f"echo {n} $(curl -s -o /dev/null -m 2 -w '%{{http_code}}' http://{ip}:5000/api/v3/lab/health)"
         for n, ip in PLANE["brokers"].items())
@@ -858,11 +858,11 @@ def reporters(since):
 
 
 def t_plane(c):
-    """The broker plane is complete: 4 EMQX nodes in one cluster, 4 healthy
+    """The broker plane is complete: 4 VerneMQ nodes in one cluster, 4 healthy
     brokers, broker.lab answers, and each gateway reaches mqtt.lab over the
     gateway VPN (not over its uplink)."""
     running, http = plane_health()
-    c.expect(len(running) == 4, f"EMQX cluster running nodes: {running}")
+    c.expect(len(running) == 4, f"VerneMQ cluster running nodes: {running}")
     for n in list(PLANE["brokers"]) + ["broker.lab"]:
         c.expect(http.get(n) == "200", f"{n} health: {http.get(n)}")
     for gw in SITES["muc"]["gws"] + SITES["vie"]["gws"]:
@@ -871,7 +871,7 @@ def t_plane(c):
         def via_vpn():
             got["out"] = vm(f"gateway-{gw}", f"ip route get {MQTT_LAB}", 20)[1]
             return "dev vpn" in got["out"]
-        # The DC routers announce mqtt.lab only while an EMQX health check
+        # The DC routers announce mqtt.lab only while a VerneMQ health check
         # passes. Give a short withdraw time to recover.
         ok = wait_for(via_vpn, 30, step=3)
         first = got["out"].strip().splitlines()[0] if got["out"].strip() else ""
@@ -968,7 +968,7 @@ def t_pgw_failure(c, home_key):
 
 
 def t_plane_failure(c, ctr, home_key="home1"):
-    """One part of the broker plane fails (a broker, an EMQX node or the
+    """One part of the broker plane fails (a broker, a VerneMQ node or the
     haproxy of a site). Then a pgw fails: the report still reaches a broker,
     and the old pgw drops the /63 within the normal limit."""
     c.log(f"cut {ctr} at {time.strftime('%H:%M:%S')}")
@@ -976,7 +976,7 @@ def t_plane_failure(c, ctr, home_key="home1"):
     try:
         time.sleep(PLANE_SETTLE)
         running, http = plane_health()
-        c.log(f"plane after the cut: EMQX {running}, health {http}")
+        c.log(f"plane after the cut: VerneMQ {running}, health {http}")
         c.expect(http.get("broker.lab") == "200", f"broker.lab still answers with {ctr} down")
         pgw_switch(c, home_key, f"plane-{ctr}")
     finally:
@@ -1216,7 +1216,7 @@ TESTS = [
     ("pgw-failure", lambda c: t_pgw_failure(c, "home2")),
     ("pgw-failure-home1", lambda c: t_pgw_failure(c, "home1")),
     ("plane-broker-down", lambda c: t_plane_failure(c, "broker-muc-1")),
-    ("plane-emqx-down", lambda c: t_plane_failure(c, "emqx-muc-1")),
+    ("plane-vmq-down", lambda c: t_plane_failure(c, "vmq-muc-1")),
     ("plane-haproxy-down", lambda c: t_plane_failure(c, "lb-muc")),
     ("broker-down-pgw", t_broker_down_pgw),
     ("site-failure-vie", lambda c: t_site_failure(c, "vie")),
@@ -1261,7 +1261,7 @@ def main():
         all_ok = all_ok and c.ok
     for site in SITES:  # leave the links up whatever happened
         set_site_links(site, "up")
-    for ctr in list(PLANE["brokers"]) + PLANE["emqx"] + PLANE["lbs"]:
+    for ctr in list(PLANE["brokers"]) + PLANE["vmq"] + PLANE["lbs"]:
         set_plane(ctr, "up")
     mon_server(start=False)
     return 0 if all_ok else 1
