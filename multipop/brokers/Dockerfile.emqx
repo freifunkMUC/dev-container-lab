@@ -1,5 +1,5 @@
 # EMQX as in production (emqx/emqx 5.8.x), plus "ip" for the lab address setup.
-FROM emqx/emqx:5.8.9
+FROM emqx/emqx:5.10.5@sha256:9f6d5d45591f2b9fe892833e87c8a589a23ac2518cd1e9b22fee5023e0560bad
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends iproute2 \
 	&& rm -rf /var/lib/apt/lists/*
