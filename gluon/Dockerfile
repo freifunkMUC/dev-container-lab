@@ -1,4 +1,4 @@
-FROM debian:bookworm-slim AS img-convert
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS img-convert
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG DISK_SIZE=4G
@@ -13,7 +13,7 @@ RUN qemu-img resize /gluon.qcow2 ${DISK_SIZE}
 
 # LAB PROTOTYPE: uradvd with one RA for all prefixes (multipop/patches).
 # launch.py copies it onto the node. build.sh copies the patch here.
-FROM alpine:3.20 AS uradvd
+FROM alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc AS uradvd
 ARG URADVD_COMMIT=9c44a2cae9e3573047f152c716950807767a8da3
 RUN apk add --no-cache build-base linux-headers curl patch
 COPY uradvd.patch /
@@ -24,7 +24,7 @@ RUN mkdir /src && cd /src \
    && strip /uradvd && gzip -9 /uradvd
 
 
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
 ARG DEBIAN_FRONTEND=noninteractive
 
