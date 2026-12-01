@@ -4,7 +4,7 @@
 # - Bridges lb, b1, b2, m1, m2 into br0 = the site DC LAN (NET.65/28).
 # - Route health injection: the anycast broker.lab (198.51.100.100) points to
 #   the site haproxy while it is healthy, and mqtt.lab (198.51.100.101) to
-#   the healthy EMQX nodes of the site (ECMP). BGP announces what is there.
+#   the healthy VerneMQ nodes of the site (ECMP). BGP announces what is there.
 # - On the gateway VPN ("vpn", like ov.ffmuc.net in production) it announces
 #   only mqtt.lab to the gateways. So a worker reaches MQTT also when the
 #   uplink of its gateway is cut.
@@ -84,7 +84,7 @@ rhi() {
 		fi
 		hops=""
 		for m in "${m1}" "${m2}"; do
-			up "http://${m}:18083/api/v5/status" && hops="${hops} nexthop via ${m}"
+			up "http://${m}:8888/health" && hops="${hops} nexthop via ${m}"
 		done
 		if [ -n "${hops}" ]; then
 			# shellcheck disable=SC2086 # one word per nexthop part

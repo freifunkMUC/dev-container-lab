@@ -27,9 +27,12 @@ lab_primary_site_by_source:
   203.0.113.5: vie
 lab_default_primary: muc
 
-# The workers reach the EMQX cluster by one name (anycast, see
+# The workers reach the VerneMQ cluster by one name (anycast, see
 # multipop/brokers/). The overlay puts it into /etc/hosts.
 mqtt_host: mqtt.lab
+# Lab only, as in multipop/brokers/vernemq.sh.
+lab_mqtt_user: wgkex-worker
+lab_mqtt_password: lab-worker-password
 
 lab_site: "{{ lab_site_of[inventory_hostname] }}"
 wgkex_pop: "{{ lab_site_of[inventory_hostname] }}"

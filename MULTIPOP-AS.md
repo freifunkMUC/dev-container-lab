@@ -60,22 +60,26 @@ flowchart LR
   ap[AP] -- broker.lab<br/>anycast .100 --> lbm & lbv
   subgraph DCM[DC MUC]
     lbm[haproxy] --> bm1[broker 1] & bm2[broker 2]
-    em1[EMQX 1] ~~~ em2[EMQX 2]
+    em1[VerneMQ 1] ~~~ em2[VerneMQ 2]
   end
   subgraph DCV[DC VIE]
     lbv[haproxy] --> bv1[broker 1] & bv2[broker 2]
-    ev1[EMQX 1] ~~~ ev2[EMQX 2]
+    ev1[VerneMQ 1] ~~~ ev2[VerneMQ 2]
   end
   lbm -. health checks .-> bv1 & bv2
   lbv -. health checks .-> bm1 & bm2
-  em1 & em2 <== one EMQX cluster ==> ev1 & ev2
+  em1 & em2 <== one VerneMQ cluster ==> ev1 & ev2
   gw[gw01..gw04 worker] -- mqtt.lab .101<br/>over the gateway VPN --> em1 & ev1
 ```
 
-- Each site has 2 brokers, 2 EMQX 5.8 nodes, 1 haproxy and 1 DC router.
+- Each site has 2 brokers, 2 VerneMQ 2.2 nodes, 1 haproxy and 1 DC router.
   No part is behind a pgw.
-- The 4 EMQX nodes are one cluster (static seeds). Each broker uses the
-  EMQX node next to it.
+- The 4 VerneMQ nodes are one cluster (joined to vmq-muc-1, netsplit
+  settings on). Each broker uses the VerneMQ node next to it. Users are
+  `wgkex-broker` and `wgkex-worker` with the production Lua ACL
+  (`wgkex-acl.lua`). The Erlang cookie is a file, not env or argv.
+  Cluster check: `docker exec -e HOME=/vernemq clab-<lab>-vmq-muc-1
+  vmq-admin cluster show` (the cookie file is in `/vernemq`).
 - The brokers keep no state of their own. The /63 of a node comes from a
   hash of its public key. The pgw lists and `primary_site` come from the
   config file. Worker state comes from MQTT. Thus all brokers give the
@@ -86,7 +90,7 @@ flowchart LR
   The haproxy backend is all 4 brokers, with health checks. haproxy sets
   `X-Forwarded-For`. The brokers trust it only from the haproxy addresses.
 - `mqtt.lab` (198.51.100.101) is an ECMP route on each DC router to the
-  healthy local EMQX nodes. The DC routers announce it to the gateways
+  healthy local VerneMQ nodes (`/health`). The DC routers announce it to the gateways
   over the gateway VPN, like `ov.ffmuc.net` in production. Thus the
   workers reach MQTT also when a test cuts a gateway uplink.
 - The AP knows only the name `broker.lab`.
@@ -96,7 +100,7 @@ Findings for production:
 - EMQX `dist_net_ticktime` is 2 min by default. In this time a dead EMQX
   node stays in the cluster. A worker with a fixed client ID cannot
   connect to another node ("failed_to_kick_session_on_remote_node").
-  The lab sets 10 s.
+  The lab ran EMQX then; with VerneMQ it sets `net_ticktime` 10 s.
 - waitress 2.x removes `X-Forwarded-For` unless the peer is a trusted
   proxy, and it trusts only one proxy address. The broker patch turns
   this off when `trusted_proxies` is set and checks the proxy address
@@ -247,11 +251,11 @@ tests/multipop_as.py normal       # one test
 | pmtu | DF packets through the tunnel of each site get the correct PMTU. IPv4 DF pings of 1260 bytes and of the full PMTU (1347) go through the CLAT. An IPv4 TCP bulk transfer works. |
 | old-firmware | AP 4 gets one site. IPv6 and IPv4 work. |
 | roam | client-1 moves from AP 1 to AP 3 with no link bounce. It gets the AP 3 prefixes. Its AP 3 source works in less than 75 s (router lifetime 30 s). Its old source works through the mesh or gets ICMPv6 code 5. AP 3 rejects a foreign source. |
-| plane | The EMQX cluster has 4 nodes. All brokers and `broker.lab` are healthy. The gateways reach `mqtt.lab` over the VPN. |
+| plane | The VerneMQ cluster has 4 nodes. All brokers and `broker.lab` are healthy. The gateways reach `mqtt.lab` over the VPN. |
 | pgw-failure | One VIE pgw fails (home 2). The AP moves to the other pgw. The prefix stays preferred. The old pgw removes the /63 in less than 15 s. Client outage is measured. |
 | pgw-failure-home1 | As above, for gw01 (home 1, MUC). |
 | plane-broker-down | broker-muc-1 is cut off. Then a pgw fails. The report goes through another broker. The report arrives in 45 s or less. The old pgw removes the /63 in 15 s, or in 3 s after a late report. When the report is late, the test logs a diagnosis from the AP. The plane is complete again after the restore. |
-| plane-emqx-down | As above, with emqx-muc-1 cut off. |
+| plane-vmq-down | As above, with vmq-muc-1 cut off. |
 | plane-haproxy-down | As above, with the MUC haproxy cut off. `broker.lab` moves to VIE. |
 | broker-down-pgw | All brokers are cut off and a pgw fails. The AP still moves. The report waits for a broker and is sent when the plane is back. |
 | site-failure-vie | Deprecation, source swap, ICMPv6 code 5, IPv4 failover, prefix removal. Client outage is measured. |

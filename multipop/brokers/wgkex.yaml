@@ -1,5 +1,5 @@
 # wgkex config of the lab brokers (broker-muc-1/2, broker-vie-1/2).
-# LAB PROTOTYPE. broker.sh fills in @MQTT@ (the EMQX node next to the
+# LAB PROTOTYPE. broker.sh fills in @MQTT@ (the VerneMQ node next to the
 # broker) and @SIGNING_KEY@ (from ffbs-ansible/files/lab-node-config.sec).
 # Keep the workers and lab_multipop in sync with gateway/packer/multipop/vars.yml
 # and the ffbs-ansible host_vars.
@@ -34,8 +34,8 @@ cleanup:
 mqtt:
   broker_url: '@MQTT@'
   broker_port: 1883
-  username: ''
-  password: ''
+  username: wgkex-broker
+  password: lab-broker-password
   keepalive: 5
   tls: False
 

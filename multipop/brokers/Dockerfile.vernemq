@@ -1,0 +1,3 @@
+# VerneMQ as in production (freifunkMUC/vernemq-docker). The image has "ip"
+# for the lab address setup. Renovate updates tag and digest.
+FROM ghcr.io/freifunkmuc/vernemq-docker:2.2.1@sha256:8855ba81d837d8cd0e1c8d1a302cfba9c50cef4b9f5ab370dec72a841828fb93
