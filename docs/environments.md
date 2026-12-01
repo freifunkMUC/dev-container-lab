@@ -10,6 +10,11 @@ image and the tests. Each environment is a directory `envs/NAME/` with an
 | `ffbs` | FFBS Parker as upstream: etcd, concentrators, exit, stock FFBS firmware. Refer to [envs/ffbs/README.md](../envs/ffbs/README.md). |
 | `example` | Template: the ffbs setup with your own Gluon image. |
 
+FFAC runs a similar Parker-style setup in
+[ff-supernode, branch `parker_config_broker`](https://github.com/ffac/ff-supernode/tree/parker_config_broker);
+it is the reference for a possible FFAC-style environment. See
+[envs/ffbs/README.md](../envs/ffbs/README.md).
+
 ## Commands
 
 `./lab.sh` is the entry point. Select the environment with `-e NAME` or

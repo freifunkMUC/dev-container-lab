@@ -56,3 +56,12 @@ The gateway login is `debian` / `ffmuc`.
 - Debian stable packages only. Upstream also adds testing and unstable.
 - `exit1` uses the `internet` node as its VPN provider.
 - The config server is concentrator1 (`CONFIGSERVER` in `ffbs.clab.yml`).
+
+## Related setups
+
+FFAC has a Parker-style onboarding in its own production Ansible:
+[ff-supernode, branch `parker_config_broker`](https://github.com/ffac/ff-supernode/tree/parker_config_broker).
+There the nodes get their WireGuard peer configs over HTTP from a broker
+(`ff.wgbroker`, `/config` from a peers git registry), and each node is routed
+a delegated /64 by the concentrator role (`ff.parker_concentrator`). This env
+does not use it: it is the reference for a possible FFAC-style lab environment.
