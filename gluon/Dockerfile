@@ -13,7 +13,7 @@ RUN qemu-img resize /gluon.qcow2 ${DISK_SIZE}
 
 # LAB PROTOTYPE: uradvd with one RA for all prefixes (multipop/patches).
 # launch.py copies it onto the node. build.sh copies the patch here.
-FROM alpine:3.20 AS uradvd
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS uradvd
 ARG URADVD_COMMIT=9c44a2cae9e3573047f152c716950807767a8da3
 RUN apk add --no-cache build-base linux-headers curl patch
 COPY uradvd.patch /
