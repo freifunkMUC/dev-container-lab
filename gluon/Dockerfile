@@ -1,4 +1,4 @@
-FROM debian:bookworm-slim AS img-convert
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS img-convert
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG DISK_SIZE=4G
@@ -24,7 +24,7 @@ RUN mkdir /src && cd /src \
    && strip /uradvd && gzip -9 /uradvd
 
 
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 ARG DEBIAN_FRONTEND=noninteractive
 
